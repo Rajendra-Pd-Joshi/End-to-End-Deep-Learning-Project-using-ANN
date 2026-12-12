@@ -1,15 +1,19 @@
-﻿# 📊 Bank Customer Churn Prediction (End-to-End ANN)
+﻿# 📊 Bank Customer ANN Prediction Suite (Classification & Regression)
 
-An end-to-end Deep Learning classification project that predicts whether a bank customer will leave (`Exited = 1`) or stay (`Exited = 0`) using an **Artificial Neural Network (ANN)** built with **TensorFlow / Keras**, managed with **uv**, and deployed via an interactive **Streamlit** web application.
+An end-to-end Deep Learning project built with **TensorFlow / Keras**, managed with **uv**, and deployed via an interactive multi-tab **Streamlit** web application (`app.py`). It solves two distinct predictive tasks on `Churn_Modelling.csv`:
+1. **Customer Churn Classification:** Predicts whether a customer will exit (`Exited = 1`) or stay (`Exited = 0`).
+2. **Estimated Salary Regression:** Predicts a customer's continuous `EstimatedSalary` using a linear-output ANN.
 
 ---
 
 ## 🚀 Key Features
 * **Reproducible Environment:** Fast dependency management and packaging powered by `uv` (`pyproject.toml`, `uv.lock`, and `requirements.txt`).
-* **Domain Feature Engineering:** Generates interaction features (`BalanceSalaryRatio`, `TenureByAge`, and `CreditScoreGivenAge`) consistently across training and inference.
-* **Leakage-Free Preprocessing:** Stratified train-test split paired with a Scikit-Learn `ColumnTransformer` (`StandardScaler` + `OneHotEncoder`) serialized to `artifacts/preprocessor.pkl`.
-* **Deep Learning Architecture:** Sequential Keras ANN (`Dense` + `ReLU` + `Dropout` -> `Sigmoid`) trained with the **Adam** optimizer, **Binary Cross-Entropy** loss, **EarlyStopping**, and **TensorBoard** monitoring.
-* **Interactive Web UI:** Streamlit application (`app.py`) supporting real-time customer churn probability scoring and adjustable decision thresholds.
+* **Leak-Free Feature Engineering:** Generates interaction features (`BalanceSalaryRatio`, `TenureByAge`, and `CreditScoreGivenAge` for churn; `TenureByAge` and `CreditScoreGivenAge` for salary) without target leakage.
+* **Modular Classification Pipeline:** Clean `src/ann_project/` package (`preprocess.py`, `model.py`, `train.py`, `predict.py`) with `ColumnTransformer` (`StandardScaler` + `OneHotEncoder`).
+* **Deep Learning Architectures:**
+  * **Churn Model:** Sequential Keras ANN (`Dense(64, relu)` → `Dense(32, relu)` → `Dense(1, sigmoid)`) trained with `Adam` and `binary_crossentropy`.
+  * **Salary Model:** Sequential Keras ANN (`Dense(64, relu)` → `Dense(32, relu)` → `Dense(1, linear)`) trained with `Adam` and `mae` loss.
+* **Multi-Tab Streamlit Web UI:** Interactive tabs for real-time **Churn Prediction** (with adjustable decision threshold) and **Salary Estimation**.
 
 ---
 
@@ -17,20 +21,25 @@ An end-to-end Deep Learning classification project that predicts whether a bank 
 
 ```text
 ann-project/
-├── artifacts/                     # Saved trained model (.keras) & preprocessor (.pkl)
+├── artifacts/                     # Saved .keras models & .pkl preprocessors
+│   ├── churn_ann_model.keras
+│   ├── preprocessor.pkl
+│   ├── salary_ann_model.keras
+│   └── salary_preprocessor.pkl
 ├── data/                          # Raw dataset (Churn_Modelling.csv)
 ├── logs/                          # TensorBoard training logs
-├── notebooks/                     # Step-by-step EDA, training & prediction notebooks
+├── notebooks/                     # Step-by-step EDA, training & inference notebooks
 │   ├── 01_eda_and_feature_engineering.ipynb
-│   └── prediction.ipynb
+│   ├── prediction.ipynb
+│   └── 03_salary_regression.ipynb
 ├── src/
 │   └── ann_project/
 │       ├── __init__.py
 │       ├── preprocess.py          # Feature engineering, splitting, scaling & encoding
 │       ├── model.py               # Sequential Keras ANN architecture
-│       ├── train.py               # End-to-end training & evaluation pipeline
+│       ├── train.py               # End-to-end churn training & evaluation pipeline
 │       └── predict.py             # Reusable ChurnPredictor inference class
-├── app.py                         # Interactive Streamlit web application
+├── app.py                         # Multi-tab Streamlit web application
 ├── .gitignore
 ├── pyproject.toml
 ├── requirements.txt
@@ -51,47 +60,29 @@ cd ann-project
 ```bash
 uv sync
 ```
-*(Alternatively, if using standard `pip`: `pip install -r requirements.txt`)*
+*(Or using standard `pip`: `pip install -r requirements.txt`)*
 
 ### 3. Add the Dataset
-Place `Churn_Modelling.csv` inside the `data/` directory:
-```text
-data/Churn_Modelling.csv
-```
+Place `Churn_Modelling.csv` inside `data/Churn_Modelling.csv`.
 
 ---
 
 ## 🛠️ Usage
 
-### 1. Train the ANN Model
-Run the end-to-end training pipeline to preprocess the data, train the neural network, evaluate test metrics, and save artifacts (`artifacts/preprocessor.pkl` and `artifacts/churn_ann_model.keras`):
-```bash
-uv run python -m ann_project.train
-```
+### 1. Generate Model Artifacts
+* **Churn Classification Model:**
+  ```bash
+  uv run python -m ann_project.train
+  ```
+* **Salary Regression Model:** Run all cells in `notebooks/03_salary_regression.ipynb` to export `artifacts/salary_preprocessor.pkl` and `artifacts/salary_ann_model.keras`.
 
 ### 2. Monitor Training with TensorBoard (Optional)
 ```bash
 uv run tensorboard --logdir logs/fit
 ```
-Open `http://localhost:6006` in your browser to inspect loss, accuracy, and AUC curves.
 
-### 3. Run CLI Inference
-Test single-customer prediction directly from the terminal:
-```bash
-uv run python -m ann_project.predict
-```
-
-### 4. Launch the Streamlit Web App
+### 3. Launch the Multi-Tab Streamlit Web App
 ```bash
 uv run streamlit run app.py
 ```
-Open `http://localhost:8501` in your browser to interactively adjust customer attributes and view real-time churn predictions.
-
----
-
-## 🧠 Model Summary
-* **Input Features:** 14 transformed features (10 numerical/engineered + 4 one-hot encoded categorical columns)
-* **Hidden Layers:** `Dense(64, relu)` → `Dropout(0.2)` → `Dense(32, relu)` → `Dropout(0.2)`
-* **Output Layer:** `Dense(1, sigmoid)`
-* **Optimizer & Loss:** `Adam (lr=0.001)` | `binary_crossentropy`
-* **Evaluation Metrics:** Accuracy & ROC-AUC
+Open `http://localhost:8501` in your browser to switch between **Churn Prediction** and **Salary Estimation**.
